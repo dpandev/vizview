@@ -26,41 +26,25 @@ const SignUpScreen = ({ navigation }) => {
 
   const [errorMessage, setErrorMessage] = useState(null)
 
-  const authCode = db.collection('validation').doc('authorization').get()
+  const onRegisterPressed = async () => {
+    try {
+      const authDoc = await db.collection('validation').doc('authorization').get()
+      if (!authDoc.exists || code !== authDoc.data().code) {
+        setErrorMessage('Authorization code is invalid.')
+        return
+      }
 
-  const onRegisterPressed = () => {
-
-    if (code === authCode) {
-      auth
-      .createUserWithEmailAndPassword(email, password)
-      .then(userCredentials => {
-        const user = userCredentials.user
-        const addToDatabase = () => {
-          db.collection('users')
-          .doc(user.uid).set({
-            name: username,
-            email: email,
-            createdAt: new Date(),
-            tokens: [],
-            accountType: 'barber',
-          })
-          .then(() => {
-            auth.currentUser
-              .updateProfile({
-                displayName: username
-              })
-          })
-        }
-        addToDatabase()
-          .catch((error) => {
-            setErrorMessage(error.message)
-          })
+      const { user } = await auth.createUserWithEmailAndPassword(email, password)
+      await db.collection('users').doc(user.uid).set({
+        name: username,
+        email: email,
+        createdAt: new Date(),
+        tokens: [],
+        accountType: 'barber',
       })
-      .catch(error => { 
-        setErrorMessage(error.message)
-      })
-    } else {
-      setErrorMessage('Authorization code is invalid.')
+      await user.updateProfile({ displayName: username })
+    } catch (error) {
+      setErrorMessage(error.message)
     }
   }
 
